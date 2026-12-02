@@ -11,19 +11,8 @@ import cv2
 
 from bikefit.angles import ANGLES, compute_angles
 from bikefit.dataset import image_path, load_bike_types, load_clips
+from bikefit.detectors import DEFAULT_MODEL, create_detector
 from bikefit.overlay import compare_view
-
-DEFAULT_MODEL = Path(__file__).resolve().parent / "models" / "pose_landmarker_full.task"
-
-
-def create_detector(model_path):
-    """เลือกไลบรารีจากนามสกุลไฟล์โมเดล: .pt = YOLO, อื่น ๆ = MediaPipe"""
-    if Path(model_path).suffix == ".pt":
-        from bikefit.pose_yolo import YoloPoseDetector
-        return YoloPoseDetector(model_path)
-    from bikefit.pose import PoseDetector
-    return PoseDetector(model_path, video=False)
-
 
 def summarize(rows, label):
     print(f"\n== {label} ==")
@@ -54,7 +43,7 @@ def main():
     clips = load_clips(args.data)
     types = load_bike_types(args.data)
     rows = []
-    with create_detector(args.model) as detector:
+    with create_detector(args.model, video=False) as detector:
         for clip in clips:
             for frame in clip["frames"]:
                 path = image_path(args.data, frame["index"])

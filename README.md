@@ -34,6 +34,20 @@ python measure.py --source 0 --side left
 python evaluate.py --show
 ```
 
+ลองใช้ YOLO Pose แทน MediaPipe (Ultralytics เป็นสัญญาอนุญาต AGPL-3.0) ติดตั้งแยกอีก environment:
+
+```powershell
+python -m venv .venv-yolo; .\.venv-yolo\Scripts\python -m pip install ultralytics==8.4.225
+```
+
+```powershell
+Invoke-WebRequest https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26n-pose.pt -OutFile models/yolo26n-pose.pt
+```
+
+```powershell
+.\.venv-yolo\Scripts\python measure.py --source 0 --side left --model models/yolo26n-pose.pt
+```
+
 พล็อตกราฟจากไฟล์ CSV ใน `sessions/`:
 
 ```powershell

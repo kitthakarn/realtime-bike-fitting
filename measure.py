@@ -15,9 +15,9 @@ import cv2
 
 from bikefit.angles import ANGLES, compute_angles
 from bikefit.cycles import CycleTracker
+from bikefit.detectors import DEFAULT_MODEL, create_detector
 from bikefit.filters import LiveFilter
 from bikefit.overlay import live_view
-from bikefit.pose import DEFAULT_MODEL, PoseDetector
 
 FIELDS = ["time_ms", "knee_deg", "elbow_deg", "shoulder_deg", "confidence", "valid", "process_ms"]
 WINDOW = "Bike fit (press q to quit)"
@@ -27,7 +27,7 @@ def main():
     parser = argparse.ArgumentParser(description="Measure cycling joint angles")
     parser.add_argument("--source", default="0", help="หมายเลขเว็บแคม หรือพาธไฟล์วิดีโอ")
     parser.add_argument("--side", required=True, choices=["left", "right"], help="ด้านของร่างกายที่หันเข้ากล้อง")
-    parser.add_argument("--model", default=DEFAULT_MODEL, help="ไฟล์ .task ของ MediaPipe")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="ไฟล์ .task ของ MediaPipe หรือ .pt ของ YOLO (ต้องรันด้วย .venv-yolo)")
     parser.add_argument("--output", help="ไฟล์ CSV (ค่าเริ่มต้น sessions/<เวลา>_<ด้าน>.csv)")
     parser.add_argument("--no-window", action="store_true", help="ประมวลผลคลิปโดยไม่เปิดหน้าต่าง")
     parser.add_argument("--knee-offset", type=float, default=0.0,
@@ -52,7 +52,7 @@ def main():
     history = deque(maxlen=150)
     tracker = CycleTracker()
     try:
-        with PoseDetector(args.model) as detector, output.open("w", newline="", encoding="utf-8") as f:
+        with create_detector(args.model, video=True) as detector, output.open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=FIELDS)
             writer.writeheader()
             start = previous = time.perf_counter()
@@ -93,7 +93,9 @@ def main():
                 tracker.push(shown["knee"])
 
                 if not args.no_window:
-                    note = f"knee offset -{args.knee_offset:g} (unverified)" if args.knee_offset else ""
+                    note = f"model {Path(args.model).stem}"
+                    if args.knee_offset:
+                        note += f" | knee offset -{args.knee_offset:g} (unverified)"
                     cv2.imshow(WINDOW, live_view(frame, points, confidence, shown, fps, history, note, tracker))
                     # คลิปวิดีโอเล่นตามความเร็วจริง ส่วนกล้องไม่ต้องรอ
                     wait = 1 if is_camera else max(1, int((start + frames / source_fps - time.perf_counter()) * 1000))
