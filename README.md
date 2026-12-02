@@ -4,7 +4,47 @@
 
 โครงงานระยะ 8 เดือน ใช้กล้องเดียววัดมุมท่าปั่นแบบเรียลไทม์ ประเมินคุณภาพท่าตามโหมดการปั่น และแนะนำการปรับท่าหรือความสูงเบาะ
 
-> สถานะ: ช่วงเริ่มต้นโครงงาน ยังไม่มีซอร์สโค้ด
+> สถานะ: มีต้นแบบวัดมุม 3 มุม มีการเติมช่วงที่ขาดและลดสัญญาณรบกวนเบื้องต้น ยังไม่มีการแบ่งรอบปั่น การประเมินท่า และ Dashboard
+
+## การใช้งานต้นแบบ
+
+ติดตั้ง (รันในโฟลเดอร์โปรเจ็ค):
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+ดาวน์โหลดโมเดล MediaPipe:
+
+```powershell
+New-Item -ItemType Directory -Force models; Invoke-WebRequest https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task -OutFile models/pose_landmarker_full.task
+```
+
+วัดจากเว็บแคม (กด `q` เพื่อออก) หรือใส่พาธคลิปแทน `0`:
+
+```powershell
+python measure.py --source 0 --side left
+```
+
+หน้าจอแสดง Skeleton ตัวเลขมุมข้างข้อต่อ กราฟมุมเข่า และคำเตือน ค่าบนจอผ่านตัวกรอง Savitzky–Golay (ช้ากว่าภาพราว 3 เฟรม) ส่วน CSV เก็บค่าดิบ
+
+ดูการเทียบกับ dataset บนจอทีละภาพ (`space` หยุดชั่วคราว, `q` ออก):
+
+```powershell
+python evaluate.py --show
+```
+
+พล็อตกราฟจากไฟล์ CSV ใน `sessions/`:
+
+```powershell
+python plot_session.py sessions/<ชื่อไฟล์>.csv
+```
+
+เทียบกับ [dataset 480 เฟรม](https://zenodo.org/records/20800829) (Vella & Guillaumier, CC BY 4.0) โดยวางไฟล์ไว้ที่ `data/zenodo-20800829/` และแตก `images.zip` ลงในโฟลเดอร์ `images/`:
+
+```powershell
+python evaluate.py
+```
 
 ## ขอบเขต
 

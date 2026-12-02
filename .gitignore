@@ -26,3 +26,11 @@ data/
 Thumbs.db
 .vscode/
 .claude/
+
+# โมเดล MediaPipe และผลลัพธ์ในเครื่อง
+models/
+*.task
+sessions/
+results/
+.venv-yolo/
+*.pt
