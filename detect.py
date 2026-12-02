@@ -43,7 +43,7 @@ def main():
     parser.add_argument("--source", default="0", help="หมายเลขเว็บแคม หรือพาธไฟล์วิดีโอ")
     parser.add_argument("--side", required=True, choices=["left", "right"], help="ด้านของร่างกายที่หันเข้ากล้อง")
     parser.add_argument("--model", default=MODELS / "yolo26n-pose.pt")
-    parser.add_argument("--output", help="ไฟล์ CSV (ค่าเริ่มต้น sessions/detect_<เวลา>_<ด้าน>.csv)")
+    parser.add_argument("--output", help="ไฟล์ CSV (ค่าเริ่มต้น data/sessions/detect/detect_<เวลา>_<ด้าน>.csv)")
     parser.add_argument("--no-window", action="store_true", help="ประมวลผลคลิปโดยไม่เปิดหน้าต่าง")
     parser.add_argument("--imgsz", type=int, default=640, help="ขนาดภาพเข้าโมเดล ยิ่งเล็กยิ่งเร็ว")
     args = parser.parse_args()
@@ -56,7 +56,7 @@ def main():
     if not capture.isOpened():
         raise SystemExit(f"เปิดแหล่งภาพไม่ได้: {args.source}")
     source_fps = capture.get(cv2.CAP_PROP_FPS) or 30.0
-    output = Path(args.output or f"sessions/detect_{datetime.now():%Y%m%d_%H%M%S}_{args.side}.csv")
+    output = Path(args.output or f"data/sessions/detect/detect_{datetime.now():%Y%m%d_%H%M%S}_{args.side}.csv")
     output.parent.mkdir(parents=True, exist_ok=True)
 
     frames = valid_frames = 0

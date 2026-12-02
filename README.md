@@ -30,6 +30,8 @@
 
 PCK@0.1 คือสัดส่วนจุดที่ห่างจากจุดที่คนกำกับไม่เกิน 10% ของความยาวลำตัว (ไหล่–สะโพก)
 
+โครงสร้างโฟลเดอร์ข้อมูลดูที่ [data/README.md](data/README.md)
+
 ## การใช้งานต้นแบบ
 
 ติดตั้ง (รันในโฟลเดอร์โปรเจ็ค):
@@ -72,13 +74,13 @@ Invoke-WebRequest https://github.com/ultralytics/assets/releases/download/v8.4.0
 .\.venv-yolo\Scripts\python measure.py --source 0 --side left --model models/yolo26n-pose.pt
 ```
 
-พล็อตกราฟจากไฟล์ CSV ใน `sessions/`:
+พล็อตกราฟจากไฟล์ CSV ใน `data/sessions/measure/`:
 
 ```powershell
-python plot_session.py sessions/<ชื่อไฟล์>.csv
+python plot_session.py data/sessions/measure/<ชื่อไฟล์>.csv
 ```
 
-เทียบกับ [dataset 480 เฟรม](https://zenodo.org/records/20800829) (Vella & Guillaumier, CC BY 4.0) โดยวางไฟล์ไว้ที่ `data/zenodo-20800829/` และแตก `images.zip` ลงในโฟลเดอร์ `images/`:
+เทียบกับ [dataset 480 เฟรม](https://zenodo.org/records/20800829) (Vella & Guillaumier, CC BY 4.0) โดยวางไฟล์ไว้ที่ `data/datasets/zenodo-20800829/` และแตก `images.zip` ลงในโฟลเดอร์ `images/`:
 
 ```powershell
 python evaluate.py

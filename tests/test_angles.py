@@ -5,7 +5,7 @@ import pytest
 from bikefit.angles import angle_deg, compute_angles
 from bikefit.dataset import load_clips
 
-DATA = Path(__file__).resolve().parent.parent / "data" / "zenodo-20800829"
+DATA = Path(__file__).resolve().parent.parent / "data" / "datasets" / "zenodo-20800829"
 
 
 @pytest.mark.parametrize("c, expected", [((1, 0), 90), ((0, -1), 180), ((0, 1), 0), ((1, 1), 45)])

@@ -33,9 +33,9 @@ def summarize(rows, label):
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate angle error on the cycling dataset")
-    parser.add_argument("--data", default="data/zenodo-20800829")
+    parser.add_argument("--data", default="data/datasets/zenodo-20800829")
     parser.add_argument("--model", default=DEFAULT_MODEL)
-    parser.add_argument("--output", default="results/evaluation.csv")
+    parser.add_argument("--output", default="data/results/angles/evaluation.csv")
     parser.add_argument("--show", action="store_true", help="แสดงภาพเปรียบเทียบบนจอ (q ออก, space หยุดชั่วคราว)")
     parser.add_argument("--delay", type=int, default=150, help="เวลาแสดงต่อภาพเมื่อใช้ --show (ms)")
     args = parser.parse_args()

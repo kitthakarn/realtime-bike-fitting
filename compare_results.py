@@ -1,4 +1,4 @@
-"""เทียบผลจาก evaluate.py หลายโมเดล: python compare_results.py results/*.csv"""
+"""เทียบผลจาก evaluate.py หลายโมเดล: python compare_results.py data/results/angles/*.csv"""
 import csv
 import glob
 import statistics

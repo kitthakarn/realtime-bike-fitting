@@ -33,7 +33,7 @@ def report(rows, label):
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate YOLO joint detection")
-    parser.add_argument("--data", default="data/zenodo-20800829")
+    parser.add_argument("--data", default="data/datasets/zenodo-20800829")
     parser.add_argument("--model", default=MODELS / "yolo26n-pose.pt")
     parser.add_argument("--imgsz", type=int, default=640, help="ขนาดภาพเข้าโมเดล ยิ่งเล็กยิ่งเร็ว")
     args = parser.parse_args()
@@ -63,8 +63,8 @@ def main():
     if in_scope:
         report(in_scope, "เสือหมอบ + เสือภูเขา")
 
-    output = Path("results") / f"detection_{Path(args.model).stem}_{args.imgsz}.csv"
-    output.parent.mkdir(exist_ok=True)
+    output = Path("data/results/detection") / f"detection_{Path(args.model).stem}_{args.imgsz}.csv"
+    output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()

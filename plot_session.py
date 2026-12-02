@@ -1,4 +1,4 @@
-"""พล็อตกราฟมุมตามเวลาจาก CSV: python plot_session.py sessions/xxx.csv"""
+"""พล็อตกราฟมุมตามเวลาจาก CSV: python plot_session.py data/sessions/measure/xxx.csv"""
 import argparse
 import csv
 from pathlib import Path

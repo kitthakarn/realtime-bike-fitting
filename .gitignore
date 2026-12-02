@@ -6,7 +6,8 @@ venv/
 .env
 
 # ข้อมูลผู้ปั่นและไฟล์ขนาดใหญ่ (ห้ามขึ้น GitHub)
-data/
+data/*
+!data/README.md
 *.db
 *.sqlite
 *.csv
