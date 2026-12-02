@@ -21,7 +21,7 @@
 
 กล้อง → OpenCV → Pose Estimation (MediaPipe / YOLO) → คัดกรองเฟรม → คำนวณมุม (NumPy) → ประเมินท่า (LSTM / GRU เทียบกับ Random Forest) → Dashboard (Streamlit / Plotly) → SQLite และ CSV
 
-## เป้าหมายที่เสนอ (รออาจารย์ที่ปรึกษายืนยัน)
+## เป้าหมายที่เสนอ
 
 | ตัวชี้วัด | เป้าหมาย |
 |---|---|
