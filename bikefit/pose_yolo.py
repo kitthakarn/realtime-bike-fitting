@@ -24,14 +24,15 @@ KEYPOINTS = {
 
 
 class YoloPoseDetector:
-    def __init__(self, model_path):
+    def __init__(self, model_path, imgsz=640):
+        self.imgsz = imgsz
         if not Path(model_path).is_file():
             raise FileNotFoundError(f"ไม่พบไฟล์โมเดล {model_path}")
         self.model = YOLO(str(model_path))
 
     def detect(self, frame_bgr, side, timestamp_ms=None):
         """คืน (points, confidence) ของคนที่กรอบใหญ่ที่สุด หรือ ({}, {})"""
-        result = self.model.predict(frame_bgr, device="cpu", verbose=False)[0]
+        result = self.model.predict(frame_bgr, imgsz=self.imgsz, device="cpu", verbose=False)[0]
         if result.keypoints is None or len(result.boxes) == 0:
             return {}, {}
         boxes = result.boxes.xywh
