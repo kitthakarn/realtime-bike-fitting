@@ -51,7 +51,27 @@ def knee_trace(frame, history, low=40, high=180):
     text(frame, f"knee {low}-{high} deg", (x0 + 6, y0 + 18), 0.5)
 
 
-def live_view(frame, points, confidence, shown, fps, history, note=""):
+def cycle_panel(frame, tracker):
+    """กล่องมุมบนขวา: ค่าเข่าเหยียดสุด/งอสุดของรอบล่าสุดและค่าเฉลี่ย"""
+    if tracker.cycles:
+        last = tracker.cycles[-1]
+        extension, flexion, count = tracker.average()
+        lines = [f"KNEE  cycle {last.number}",
+                 f"max extension {last.extension:5.1f}",
+                 f"max flexion   {last.flexion:5.1f}",
+                 f"range         {last.range:5.1f}",
+                 f"avg of last {count}",
+                 f"ext {extension:5.1f}  flex {flexion:5.1f}"]
+    else:
+        lines = ["KNEE  cycle --", "waiting for a full", "pedal cycle..."]
+    width, height = frame.shape[1], 16 + 28 * len(lines)
+    x0 = max(width - 290, 0)
+    frame[8:8 + height, x0:width - 8] = frame[8:8 + height, x0:width - 8] // 3
+    for i, line in enumerate(lines):
+        text(frame, line, (x0 + 10, 34 + i * 28), 0.6, ORANGE if i in (1, 2) else WHITE)
+
+
+def live_view(frame, points, confidence, shown, fps, history, note="", tracker=None):
     """คืนภาพสำหรับแสดงผลสด shown = มุมที่ผ่านตัวกรองแล้ว"""
     view, scaled = fit_to_screen(frame, points)
     good = {j: p for j, p in scaled.items() if confidence[j] >= MIN_CONFIDENCE}
@@ -73,6 +93,8 @@ def live_view(frame, points, confidence, shown, fps, history, note=""):
         hidden = ", ".join(j for j in JOINTS if j not in good)
         text(view, f"LOW CONFIDENCE: {hidden}", (10, 30 + len(lines) * 30), color=RED)
     knee_trace(view, history)
+    if tracker is not None:
+        cycle_panel(view, tracker)
     return view
 
 

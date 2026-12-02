@@ -14,6 +14,7 @@ from pathlib import Path
 import cv2
 
 from bikefit.angles import ANGLES, compute_angles
+from bikefit.cycles import CycleTracker
 from bikefit.filters import LiveFilter
 from bikefit.overlay import live_view
 from bikefit.pose import DEFAULT_MODEL, PoseDetector
@@ -49,6 +50,7 @@ def main():
     fps = 0.0
     filters = {name: LiveFilter() for name in ANGLES}
     history = deque(maxlen=150)
+    tracker = CycleTracker()
     try:
         with PoseDetector(args.model) as detector, output.open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=FIELDS)
@@ -84,13 +86,15 @@ def main():
                 fps = instant if frames == 1 else 0.9 * fps + 0.1 * instant
                 previous = tick
 
+                shown = {name: filters[name].push(angles[name]) for name in ANGLES}
+                if shown["knee"] is not None:
+                    shown["knee"] -= args.knee_offset
+                history.append(shown["knee"])
+                tracker.push(shown["knee"])
+
                 if not args.no_window:
-                    shown = {name: filters[name].push(angles[name]) for name in ANGLES}
-                    if shown["knee"] is not None:
-                        shown["knee"] -= args.knee_offset
-                    history.append(shown["knee"])
                     note = f"knee offset -{args.knee_offset:g} (unverified)" if args.knee_offset else ""
-                    cv2.imshow(WINDOW, live_view(frame, points, confidence, shown, fps, history, note))
+                    cv2.imshow(WINDOW, live_view(frame, points, confidence, shown, fps, history, note, tracker))
                     # คลิปวิดีโอเล่นตามความเร็วจริง ส่วนกล้องไม่ต้องรอ
                     wait = 1 if is_camera else max(1, int((start + frames / source_fps - time.perf_counter()) * 1000))
                     if cv2.waitKey(wait) & 0xFF == ord("q"):
@@ -104,6 +108,12 @@ def main():
         raise SystemExit("ไม่ได้รับภาพจากแหล่งภาพเลย")
     elapsed = time.perf_counter() - start
     print(f"เฟรม {frames} | ใช้ได้ครบ 3 มุม {valid_frames / frames:.1%} | เฉลี่ย {frames / elapsed:.1f} FPS")
+    summary = tracker.average(last=None)
+    if summary:
+        extension, flexion, count = summary
+        print(f"มุมเข่าเฉลี่ย {count} รอบ: เหยียดสุด {extension:.1f} | งอสุด {flexion:.1f} องศา")
+    else:
+        print("ยังจับรอบการปั่นไม่ได้")
     print(f"บันทึกที่ {output}")
 
 
