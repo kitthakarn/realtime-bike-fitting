@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# ข้อมูลผู้ปั่นและไฟล์ขนาดใหญ่ (ห้ามขึ้น GitHub)
+data/
+*.db
+*.sqlite
+*.csv
+*.mp4
+*.avi
+*.mov
+
+# โมเดลที่ฝึกแล้ว
+*.h5
+*.pt
+*.pth
+*.onnx
+*.joblib
+
+# ระบบ / เครื่องมือ
+.DS_Store
+Thumbs.db
+.vscode/
+.claude/
