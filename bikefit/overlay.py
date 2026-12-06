@@ -1,4 +1,6 @@
 """วาดผลการวัดลงบนภาพสำหรับแสดงบนหน้าจอ"""
+import math
+
 import cv2
 
 from bikefit.angles import ANGLES, JOINTS, MIN_CONFIDENCE
@@ -71,16 +73,52 @@ def cycle_panel(frame, tracker):
         text(frame, line, (x0 + 10, 34 + i * 28), 0.6, ORANGE if i in (1, 2) else WHITE)
 
 
+def arc_span(vertex, a, c):
+    """มุมเริ่มและมุมจบ (องศา ตามแบบ cv2.ellipse) ของส่วนโค้งภายในที่จุดยอด vertex ระหว่างจุด a กับ c
+    ค่าจบ - ค่าเริ่ม = มุมภายใน (0-180)"""
+    a1 = math.degrees(math.atan2(a[1] - vertex[1], a[0] - vertex[0]))
+    a2 = math.degrees(math.atan2(c[1] - vertex[1], c[0] - vertex[0]))
+    diff = (a2 - a1 + 540) % 360 - 180
+    return (a1, a1 + diff) if diff >= 0 else (a1 + diff, a1)
+
+
+def angle_arcs(frame, good, shown):
+    """วาดส่วนโค้งโปร่งแสงและป้ายองศาที่ข้อต่อแต่ละมุม เฉพาะเมื่อครบ 3 จุดที่เชื่อถือได้"""
+    overlay = frame.copy()
+    labels = []
+    for name, (first, vertex, last) in ANGLES.items():
+        if shown[name] is None or not all(j in good for j in (first, vertex, last)):
+            continue
+        v, a, c = good[vertex], good[first], good[last]
+        shortest = min(math.dist(v, a), math.dist(v, c))
+        radius = round(min(max(shortest * 0.4, 18), 70))
+        start, end = arc_span(v, a, c)
+        center = (round(v[0]), round(v[1]))
+        cv2.ellipse(overlay, center, (radius, radius), 0, start, end, ORANGE, -1, cv2.LINE_AA)
+        mid = math.radians((start + end) / 2)
+        labels.append((name, center, radius, mid, start, end))
+    cv2.addWeighted(overlay, 0.45, frame, 0.55, 0, frame)
+    height, width = frame.shape[:2]
+    for name, center, radius, mid, start, end in labels:
+        cv2.ellipse(frame, center, (radius, radius), 0, start, end, ORANGE, 2, cv2.LINE_AA)
+        message = f"{name.capitalize()} {shown[name]:.0f}"
+        (w, h), _ = cv2.getTextSize(message, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)
+        x = round(center[0] + math.cos(mid) * (radius + 12))
+        y = round(center[1] + math.sin(mid) * (radius + 12))
+        if math.cos(mid) < 0:
+            x -= w
+        x = min(max(x, 4), width - w - 4)
+        y = min(max(y + h // 2, h + 4), height - 4)
+        cv2.rectangle(frame, (x - 4, y - h - 4), (x + w + 4, y + 4), BLACK, -1)
+        cv2.putText(frame, message, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, ORANGE, 2, cv2.LINE_AA)
+
+
 def live_view(frame, points, confidence, shown, fps, history, note="", tracker=None):
     """คืนภาพสำหรับแสดงผลสด shown = มุมที่ผ่านตัวกรองแล้ว"""
     view, scaled = fit_to_screen(frame, points)
     good = {j: p for j, p in scaled.items() if confidence[j] >= MIN_CONFIDENCE}
     skeleton(view, good, GREEN)
-    # ตัวเลขมุมข้างจุดยอด
-    for name, (_, vertex, _) in ANGLES.items():
-        if shown[name] is not None and vertex in good:
-            x, y = good[vertex]
-            text(view, f"{shown[name]:.0f}", (round(x) + 10, round(y) - 10), 0.9, ORANGE)
+    angle_arcs(view, good, shown)
     lines = [f"FPS {fps:5.1f}"]
     lines += [f"{name:8s} {'--' if shown[name] is None else f'{shown[name]:5.1f} deg'}" for name in ANGLES]
     if note:
