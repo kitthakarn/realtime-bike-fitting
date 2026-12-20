@@ -3,11 +3,14 @@ import math
 
 import cv2
 
+from bikefit import ergonomics
 from bikefit.angles import ANGLES, JOINTS, MIN_CONFIDENCE
 
 SKELETON = (("wrist", "elbow"), ("elbow", "shoulder"), ("shoulder", "hip"),
             ("hip", "knee"), ("knee", "ankle"))
 GREEN, RED, ORANGE, WHITE, BLACK = (0, 255, 0), (0, 0, 255), (0, 200, 255), (255, 255, 255), (0, 0, 0)
+YELLOW = (0, 255, 255)
+STATUS_COLOR = {ergonomics.OK: GREEN, ergonomics.NEAR: YELLOW, ergonomics.OUT: RED}
 DISPLAY_HEIGHT = 800
 DISPLAY_WIDTH = 1280
 
@@ -64,13 +67,21 @@ def cycle_panel(frame, tracker):
                  f"range         {last.range:5.1f}",
                  f"avg of last {count}",
                  f"ext {extension:5.1f}  flex {flexion:5.1f}"]
+        low, high = ergonomics.RANGES["knee"]
+        lines.append(f"target ext {low:.0f}-{high:.0f}")
+        hint = ergonomics.saddle_hint(last.extension)
+        if hint:
+            lines.append(hint)
+        extension_color = STATUS_COLOR[ergonomics.status("knee", last.extension)]
     else:
         lines = ["KNEE  cycle --", "waiting for a full", "pedal cycle..."]
+        extension_color = ORANGE
     width, height = frame.shape[1], 16 + 28 * len(lines)
     x0 = max(width - 290, 0)
     frame[8:8 + height, x0:width - 8] = frame[8:8 + height, x0:width - 8] // 3
     for i, line in enumerate(lines):
-        text(frame, line, (x0 + 10, 34 + i * 28), 0.6, ORANGE if i in (1, 2) else WHITE)
+        color = extension_color if i == 1 or i == 7 else WHITE
+        text(frame, line, (x0 + 10, 34 + i * 28), 0.6, color)
 
 
 def arc_span(vertex, a, c):
@@ -82,8 +93,10 @@ def arc_span(vertex, a, c):
     return (a1, a1 + diff) if diff >= 0 else (a1 + diff, a1)
 
 
-def angle_arcs(frame, good, shown):
-    """วาดส่วนโค้งโปร่งแสงและป้ายองศาที่ข้อต่อแต่ละมุม เฉพาะเมื่อครบ 3 จุดที่เชื่อถือได้"""
+def angle_arcs(frame, good, shown, colors=None):
+    """วาดส่วนโค้งโปร่งแสงและป้ายองศาที่ข้อต่อแต่ละมุม เฉพาะเมื่อครบ 3 จุดที่เชื่อถือได้
+    colors: {ชื่อมุม: สี} ถ้าไม่ระบุใช้สีส้ม"""
+    colors = colors or {}
     overlay = frame.copy()
     labels = []
     for name, (first, vertex, last) in ANGLES.items():
@@ -94,13 +107,14 @@ def angle_arcs(frame, good, shown):
         radius = round(min(max(shortest * 0.4, 18), 70))
         start, end = arc_span(v, a, c)
         center = (round(v[0]), round(v[1]))
-        cv2.ellipse(overlay, center, (radius, radius), 0, start, end, ORANGE, -1, cv2.LINE_AA)
+        cv2.ellipse(overlay, center, (radius, radius), 0, start, end, colors.get(name, ORANGE), -1, cv2.LINE_AA)
         mid = math.radians((start + end) / 2)
         labels.append((name, center, radius, mid, start, end))
     cv2.addWeighted(overlay, 0.45, frame, 0.55, 0, frame)
     height, width = frame.shape[:2]
     for name, center, radius, mid, start, end in labels:
-        cv2.ellipse(frame, center, (radius, radius), 0, start, end, ORANGE, 2, cv2.LINE_AA)
+        color = colors.get(name, ORANGE)
+        cv2.ellipse(frame, center, (radius, radius), 0, start, end, color, 2, cv2.LINE_AA)
         message = f"{name.capitalize()} {shown[name]:.0f}"
         (w, h), _ = cv2.getTextSize(message, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)
         x = round(center[0] + math.cos(mid) * (radius + 12))
@@ -110,7 +124,21 @@ def angle_arcs(frame, good, shown):
         x = min(max(x, 4), width - w - 4)
         y = min(max(y + h // 2, h + 4), height - 4)
         cv2.rectangle(frame, (x - 4, y - h - 4), (x + w + 4, y + 4), BLACK, -1)
-        cv2.putText(frame, message, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, ORANGE, 2, cv2.LINE_AA)
+        cv2.putText(frame, message, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2, cv2.LINE_AA)
+
+
+def arc_colors(shown, tracker=None):
+    """สีส่วนโค้งตามช่วงการยศาสตร์ ข้อศอกใช้ค่าขณะนั้น
+    เข่าเปลี่ยนตลอดรอบปั่น จึงใช้ค่าเหยียดสุดของรอบล่าสุด ไหล่ไม่มีเกณฑ์ จึงคงสีส้ม"""
+    colors = {}
+    result = ergonomics.status("elbow", shown.get("elbow"))
+    if result:
+        colors["elbow"] = STATUS_COLOR[result]
+    if tracker is not None and tracker.cycles:
+        result = ergonomics.status("knee", tracker.cycles[-1].extension)
+        if result:
+            colors["knee"] = STATUS_COLOR[result]
+    return colors
 
 
 def live_view(frame, points, confidence, shown, fps, history, note="", tracker=None):
@@ -118,7 +146,7 @@ def live_view(frame, points, confidence, shown, fps, history, note="", tracker=N
     view, scaled = fit_to_screen(frame, points)
     good = {j: p for j, p in scaled.items() if confidence[j] >= MIN_CONFIDENCE}
     skeleton(view, good, GREEN)
-    angle_arcs(view, good, shown)
+    angle_arcs(view, good, shown, arc_colors(shown, tracker))
     lines = [f"FPS {fps:5.1f}"]
     lines += [f"{name:8s} {'--' if shown[name] is None else f'{shown[name]:5.1f} deg'}" for name in ANGLES]
     if note:
