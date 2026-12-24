@@ -25,3 +25,11 @@ def test_live_filter_matches_offline_with_delay():
     offline = smooth(signal)
     for i in range(10, 30):
         assert shown[i] == pytest.approx(offline[i - HALF])
+
+
+def test_live_filter_warmup_never_steps_back_in_time():
+    # สัญญาณเพิ่มอย่างเดียว ค่าที่แสดงต้องไม่ย้อนกลับ มิฉะนั้นจะเกิดรอบปั่นปลอมตอนเริ่มวัด
+    live = LiveFilter()
+    shown = [live.push(float(10 * i)) for i in range(20)]
+    assert shown == sorted(shown)
+    assert shown[HALF:] == pytest.approx([10.0 * i for i in range(20 - HALF)])

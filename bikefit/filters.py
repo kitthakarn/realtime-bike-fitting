@@ -46,6 +46,7 @@ class LiveFilter:
     def push(self, value):
         self.buffer.append(value)
         if len(self.buffer) < len(COEFFS):
-            return value  # ช่วงเริ่มต้นยังไม่มีข้อมูลพอ แสดงค่าดิบ
+            # ช่วงเริ่มต้นแสดงค่าดิบที่หน่วงเท่ากับตอนปกติ เวลาจะได้ไม่ย้อนกลับเมื่อหน้าต่างเต็ม
+            return self.buffer[max(len(self.buffer) - 1 - HALF, 0)]
         window = fill_gaps(self.buffer)
         return window[HALF] if None in window else _smooth_window(window)
