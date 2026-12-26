@@ -14,6 +14,8 @@ os.environ.setdefault("YOLO_AUTOINSTALL", "false")
 
 from ultralytics import YOLO, settings  # noqa: E402
 
+from bikefit.tracking import pick_person  # noqa: E402
+
 settings.update({"sync": False})
 
 # หมายเลขจุดแบบ COCO (17 จุด)
@@ -24,19 +26,23 @@ KEYPOINTS = {
 
 
 class YoloPoseDetector:
-    def __init__(self, model_path, imgsz=640):
+    def __init__(self, model_path, imgsz=640, track=False):
         self.imgsz = imgsz
+        self.track = track  # วิดีโอ: ตามคนเดิมข้ามเฟรม
+        self.previous = None
         if not Path(model_path).is_file():
             raise FileNotFoundError(f"ไม่พบไฟล์โมเดล {model_path}")
         self.model = YOLO(str(model_path))
 
     def detect(self, frame_bgr, side, timestamp_ms=None):
-        """คืน (points, confidence) ของคนที่กรอบใหญ่ที่สุด หรือ ({}, {})"""
+        """คืน (points, confidence) ของคนที่กรอบใหญ่ที่สุด (หรือคนเดิมเมื่อ track) หรือ ({}, {})"""
         result = self.model.predict(frame_bgr, imgsz=self.imgsz, device="cpu", verbose=False)[0]
         if result.keypoints is None or len(result.boxes) == 0:
             return {}, {}
-        boxes = result.boxes.xywh
-        person = int((boxes[:, 2] * boxes[:, 3]).argmax())
+        boxes = result.boxes.xywh.tolist()
+        person = pick_person(boxes, self.previous)
+        if self.track:
+            self.previous = boxes[person]
         xy = result.keypoints.xy[person].tolist()
         scores = result.keypoints.conf[person].tolist()
         points = {joint: tuple(xy[i]) for joint, i in KEYPOINTS[side].items()}

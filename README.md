@@ -74,6 +74,41 @@ Invoke-WebRequest https://github.com/ultralytics/assets/releases/download/v8.4.0
 .\.venv-yolo\Scripts\python measure.py --source 0 --side left --model models/yolo26n-pose.pt
 ```
 
+### เส้น Skeleton และวิดีโอผลลัพธ์
+
+เส้นบนจอผ่านตัวกรองตามเวลา (`bikefit/smoothing.py`) ภาพที่แสดงจึงช้ากว่าล่าสุด 3 เฟรม และ YOLO จะตามคนเดิมข้ามเฟรมเมื่อในภาพมีหลายคน ตัวกรองไม่เปลี่ยนค่าใน CSV
+
+เครื่องที่ประมวลผลช้ากว่าคลิปจะเห็นภาพสดเป็นสโลว์และสะดุด ใช้ `--save` เพื่อบันทึกวิดีโอที่เล่นได้ลื่น:
+
+```powershell
+.\.venv-yolo\Scripts\python measure.py --source data\clips\own\test3.mp4 --side right --model models\yolo26m-pose.pt --no-window --save data\sessions\video\test3.mp4
+```
+
+### ใช้สติกเกอร์บนข้อต่อ
+
+ติดสติกเกอร์สีสด (ราว 2–3 ซม.) ที่ไหล่ ข้อศอก ข้อมือ สะโพก เข่า และตาตุ่ม แล้วเพิ่ม `--markers blue` ระบบใช้โมเดลหาบริเวณข้อต่อ แล้วใช้ตำแหน่งสติกเกอร์แทน ข้อต่อที่ไม่มีสติกเกอร์ใช้จุดของโมเดลตามเดิม
+
+```powershell
+.\.venv-yolo\Scripts\python measure.py --source data\clips\own\test3.mp4 --side right --model models\yolo26n-pose.pt --markers blue
+```
+
+- เลือกได้ `blue`, `green`, `pink` ทดสอบกับคลิปจริงเฉพาะ `blue`
+- เสื้อผ้าและฉากหลังไม่ควรมีสีเดียวกับสติกเกอร์
+- เมื่อใช้ `--markers` จะไม่หักค่าแก้มุมเข่า เพราะค่านั้นสอบเทียบจากจุดของโมเดล
+
+### ค่าแก้มุมเข่า
+
+ทุกโมเดลอ่านมุมเข่าสูงกว่าจุดที่คนกำกับ `measure.py` จึงหักค่าเอนเอียงของโมเดลนั้นบนจอให้อัตโนมัติ (ดู `bikefit/calibration.py`) ส่วน CSV เก็บค่าดิบ ใช้ `--knee-offset 0` ถ้าต้องการค่าดิบบนจอ
+
+ผลเมื่อคำนวณค่าแก้จากคลิปอื่นแล้ววัดกับคลิปที่เว้นไว้ (เสือหมอบ 13 คลิป):
+
+| โมเดล | MAE มุมเข่า เดิม → หลังแก้ | MAE เข่าเหยียดสุดต่อคลิป เดิม → หลังแก้ |
+|---|---|---|
+| yolo26m-pose | 11.0° → 3.9° | 10.7° → 3.8° |
+| yolo26n-pose | 13.4° → 6.5° | 17.2° → 6.8° |
+
+การวัดที่ต้องการความแม่นยำ ให้อัดคลิปแล้วรันด้วย `--model models/yolo26m-pose.pt` (ช้า แต่ประมวลผลครบทุกเฟรม) ค่าแก้นี้อ้างอิงคนกำกับ ยังไม่ได้สอบเทียบกับโกนิโอมิเตอร์
+
 พล็อตกราฟจากไฟล์ CSV ใน `data/sessions/measure/`:
 
 ```powershell

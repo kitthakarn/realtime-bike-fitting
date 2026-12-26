@@ -10,6 +10,6 @@ DEFAULT_MODEL = Path(__file__).resolve().parent.parent / "models" / "pose_landma
 def create_detector(model_path, video):
     if Path(model_path).suffix == ".pt":
         from bikefit.pose_yolo import YoloPoseDetector
-        return YoloPoseDetector(model_path)
+        return YoloPoseDetector(model_path, track=video)
     from bikefit.pose import PoseDetector
     return PoseDetector(model_path, video=video)
