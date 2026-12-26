@@ -2,6 +2,7 @@
 import math
 
 import cv2
+import numpy as np
 
 from bikefit import ergonomics
 from bikefit.angles import ANGLES, JOINTS, MIN_CONFIDENCE
@@ -13,6 +14,8 @@ YELLOW = (0, 255, 255)
 STATUS_COLOR = {ergonomics.OK: GREEN, ergonomics.NEAR: YELLOW, ergonomics.OUT: RED}
 DISPLAY_HEIGHT = 800
 DISPLAY_WIDTH = 1280
+NARROW_WIDTH = 700  # แคบกว่านี้ตัวหนังสือกับกล่องค่าจะซ้อนกันหรือบังผู้ปั่น
+SIDE_BAR = 300
 
 
 def fit_to_screen(frame, points):
@@ -37,10 +40,18 @@ def skeleton(frame, points, color):
         cv2.circle(frame, p, 6, ORANGE, -1, cv2.LINE_AA)
 
 
-def knee_trace(frame, history, low=40, high=180):
+def add_side_bars(frame, points):
+    """ภาพแนวตั้ง: เติมแถบดำสองข้าง ให้ตัวหนังสือและกล่องค่าอยู่นอกภาพผู้ปั่น"""
+    if frame.shape[1] >= NARROW_WIDTH:
+        return frame, points
+    bar = np.zeros((frame.shape[0], SIDE_BAR, 3), frame.dtype)
+    return np.hstack([bar, frame, bar]), {j: (x + SIDE_BAR, y) for j, (x, y) in points.items()}
+
+
+def knee_trace(frame, history, low=40, high=180, max_width=360):
     """กราฟมุมเข่าย้อนหลังมุมล่างของภาพ ค่าที่ขาดจะเว้นช่วง"""
     height, width = frame.shape[:2]
-    w, h = min(360, width - 20), 120
+    w, h = min(max_width, width - 20), 120
     x0, y0 = width - w - 10, height - h - 10
     frame[y0:y0 + h, x0:x0 + w] = frame[y0:y0 + h, x0:x0 + w] // 3
     step = w / max(history.maxlen - 1, 1)
@@ -144,6 +155,9 @@ def arc_colors(shown, tracker=None):
 def live_view(frame, points, confidence, shown, fps, history, note="", tracker=None):
     """คืนภาพสำหรับแสดงผลสด shown = มุมที่ผ่านตัวกรองแล้ว"""
     view, scaled = fit_to_screen(frame, points)
+    width = view.shape[1]
+    view, scaled = add_side_bars(view, scaled)
+    padded = view.shape[1] > width
     good = {j: p for j, p in scaled.items() if confidence[j] >= MIN_CONFIDENCE}
     skeleton(view, good, GREEN)
     angle_arcs(view, good, shown, arc_colors(shown, tracker))
@@ -158,7 +172,7 @@ def live_view(frame, points, confidence, shown, fps, history, note="", tracker=N
     elif len(good) < len(JOINTS):
         hidden = ", ".join(j for j in JOINTS if j not in good)
         text(view, f"LOW CONFIDENCE: {hidden}", (10, 30 + len(lines) * 30), color=RED)
-    knee_trace(view, history)
+    knee_trace(view, history, max_width=SIDE_BAR - 20 if padded else 360)
     if tracker is not None:
         cycle_panel(view, tracker)
     return view
