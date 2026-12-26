@@ -31,6 +31,10 @@ class MarkerTracker:
         return [(float(x), float(y)) for (_, _, w, h, area), (x, y) in zip(stats[1:], centres[1:])
                 if shortest <= w <= longest and shortest <= h <= longest and area >= 0.4 * w * h]
 
+    def has_sticker(self, joint):
+        """ยืนยันแล้วว่าข้อต่อนี้มีสติกเกอร์"""
+        return self.streak.get(joint, 0) >= CONFIRM
+
     def apply(self, frame, points, confidence):
         """คืน (points, confidence, ชื่อข้อต่อที่เจอสติกเกอร์ในเฟรมนี้)
         ไม่เจอแต่เคยเจอ: ใช้ระยะเดิมจากจุดของโมเดล เส้นจะได้ไม่กระโดดตอนสติกเกอร์ถูกบัง"""

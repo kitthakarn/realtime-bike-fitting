@@ -67,7 +67,7 @@ def knee_trace(frame, history, low=40, high=180, max_width=360):
     text(frame, f"knee {low}-{high} deg", (x0 + 6, y0 + 18), 0.5)
 
 
-def cycle_panel(frame, tracker):
+def cycle_panel(frame, tracker, mode=ergonomics.COMFORT):
     """กล่องมุมบนขวา: ค่าเข่าเหยียดสุด/งอสุดของรอบล่าสุดและค่าเฉลี่ย"""
     if tracker.cycles:
         last = tracker.cycles[-1]
@@ -78,12 +78,12 @@ def cycle_panel(frame, tracker):
                  f"range         {last.range:5.1f}",
                  f"avg of last {count}",
                  f"ext {extension:5.1f}  flex {flexion:5.1f}"]
-        low, high = ergonomics.RANGES["knee"]
+        low, high = ergonomics.RANGES[mode]["knee"]
         lines.append(f"target ext {low:.0f}-{high:.0f}")
-        hint = ergonomics.saddle_hint(last.extension)
+        hint = ergonomics.saddle_hint(last.extension, mode)
         if hint:
             lines.append(hint)
-        extension_color = STATUS_COLOR[ergonomics.status("knee", last.extension)]
+        extension_color = STATUS_COLOR[ergonomics.status("knee", last.extension, mode)]
     else:
         lines = ["KNEE  cycle --", "waiting for a full", "pedal cycle..."]
         extension_color = ORANGE
@@ -138,21 +138,23 @@ def angle_arcs(frame, good, shown, colors=None):
         cv2.putText(frame, message, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2, cv2.LINE_AA)
 
 
-def arc_colors(shown, tracker=None):
+def arc_colors(shown, tracker=None, mode=ergonomics.COMFORT):
     """สีส่วนโค้งตามช่วงการยศาสตร์ ข้อศอกใช้ค่าขณะนั้น
-    เข่าเปลี่ยนตลอดรอบปั่น จึงใช้ค่าเหยียดสุดของรอบล่าสุด ไหล่ไม่มีเกณฑ์ จึงคงสีส้ม"""
+    เข่าเปลี่ยนตลอดรอบปั่น จึงใช้ค่าเหยียดสุดของรอบล่าสุด มุมที่โหมดนั้นไม่มีเกณฑ์คงสีส้ม"""
     colors = {}
-    result = ergonomics.status("elbow", shown.get("elbow"))
-    if result:
-        colors["elbow"] = STATUS_COLOR[result]
+    for name in ("elbow", "shoulder"):
+        result = ergonomics.status(name, shown.get(name), mode)
+        if result:
+            colors[name] = STATUS_COLOR[result]
     if tracker is not None and tracker.cycles:
-        result = ergonomics.status("knee", tracker.cycles[-1].extension)
+        result = ergonomics.status("knee", tracker.cycles[-1].extension, mode)
         if result:
             colors["knee"] = STATUS_COLOR[result]
     return colors
 
 
-def live_view(frame, points, confidence, shown, fps, history, note="", tracker=None):
+def live_view(frame, points, confidence, shown, fps, history, note="", tracker=None,
+              mode=ergonomics.COMFORT):
     """คืนภาพสำหรับแสดงผลสด shown = มุมที่ผ่านตัวกรองแล้ว"""
     view, scaled = fit_to_screen(frame, points)
     width = view.shape[1]
@@ -160,13 +162,20 @@ def live_view(frame, points, confidence, shown, fps, history, note="", tracker=N
     padded = view.shape[1] > width
     good = {j: p for j, p in scaled.items() if confidence[j] >= MIN_CONFIDENCE}
     skeleton(view, good, GREEN)
-    angle_arcs(view, good, shown, arc_colors(shown, tracker))
+    angle_arcs(view, good, shown, arc_colors(shown, tracker, mode))
     lines = [f"FPS {fps:5.1f}"]
     lines += [f"{name:8s} {'--' if shown[name] is None else f'{shown[name]:5.1f} deg'}" for name in ANGLES]
     if note:
         lines.append(note)
-    for i, line in enumerate(lines):
-        text(view, line, (10, 30 + i * 30))
+    colors = [WHITE] * len(lines)
+    if "torso" in ergonomics.RANGES[mode]:
+        value = shown.get("torso")
+        low, high = ergonomics.RANGES[mode]["torso"]
+        result = ergonomics.status("torso", value, mode)
+        lines.append(f"back     {'--' if value is None else f'{value:5.1f}'} ({low:.0f}-{high:.0f})")
+        colors.append(STATUS_COLOR[result] if result else WHITE)
+    for i, (line, color) in enumerate(zip(lines, colors)):
+        text(view, line, (10, 30 + i * 30), color=color)
     if not points:
         text(view, "NO PERSON DETECTED", (10, 30 + len(lines) * 30), color=RED)
     elif len(good) < len(JOINTS):
@@ -174,7 +183,7 @@ def live_view(frame, points, confidence, shown, fps, history, note="", tracker=N
         text(view, f"LOW CONFIDENCE: {hidden}", (10, 30 + len(lines) * 30), color=RED)
     knee_trace(view, history, max_width=SIDE_BAR - 20 if padded else 360)
     if tracker is not None:
-        cycle_panel(view, tracker)
+        cycle_panel(view, tracker, mode)
     return view
 
 

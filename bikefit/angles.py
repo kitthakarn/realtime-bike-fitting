@@ -40,3 +40,12 @@ def compute_angles(points, confidence=None, min_confidence=MIN_CONFIDENCE):
         )
         result[name] = angle_deg(*(points[j] for j in joints)) if usable else None
     return result
+
+
+def torso_angle(points, confidence, min_confidence=MIN_CONFIDENCE):
+    """มุมลำตัว (เส้นสะโพก-ไหล่) เทียบแนวราบ 0 = ขนานพื้น 90 = ตั้งตรง
+    กล้องต้องตั้งได้ระดับ คืน None ถ้าจุดไม่น่าเชื่อถือ"""
+    if any(j not in points or confidence[j] < min_confidence for j in ("shoulder", "hip")):
+        return None
+    dx, dy = (points["shoulder"][i] - points["hip"][i] for i in (0, 1))
+    return None if dx == dy == 0 else math.degrees(math.atan2(abs(dy), abs(dx)))

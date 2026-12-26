@@ -16,3 +16,8 @@ KNEE_OFFSETS = {
 def knee_offset(model_path):
     """โมเดลที่ไม่เคยประเมินจะไม่ถูกแก้ค่า"""
     return KNEE_OFFSETS.get(Path(model_path).stem, 0.0)
+
+
+def screen_offset(model_path, knee_has_sticker):
+    """ค่าแก้สอบเทียบจากจุดเข่าของโมเดล เมื่อใช้สติกเกอร์ที่เข่าแทนแล้วจึงไม่หัก"""
+    return 0.0 if knee_has_sticker else knee_offset(model_path)
