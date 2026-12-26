@@ -8,7 +8,8 @@ from bikefit.overlay import GREEN, RED, YELLOW, arc_colors
     ("knee", 148, "ok"), ("knee", 140, "ok"), ("knee", 155, "ok"),
     ("knee", 136, "near"), ("knee", 160, "near"),
     ("knee", 134.9, "out"), ("knee", 170, "out"),
-    ("elbow", 155, "ok"), ("elbow", 146, "near"), ("elbow", 120, "out"),
+    ("elbow", 155, "ok"), ("elbow", 165, "ok"), ("elbow", 146, "near"), ("elbow", 169, "near"),
+    ("elbow", 120, "out"), ("elbow", 171, "out"),
     ("shoulder", 80, None), ("knee", None, None),
 ])
 def test_status(name, value, expected):
